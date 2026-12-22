@@ -135,7 +135,8 @@ jobs:
           if npm view "gymcraft-llm@$VERSION" version >/dev/null 2>&1; then
             echo "npm 已存在 gymcraft-llm@$VERSION，跳过重复发布"
           else
-            npm publish "${{ steps.artifact.outputs.tgz }}" --access public --provenance
+            # 必须以 ./ 开头，否则 npm 会把相对路径当作 GitHub 仓库规格。
+            npm publish "./${{ steps.artifact.outputs.tgz }}" --access public --provenance
           fi
 
       - name: Create or update GitHub Release
