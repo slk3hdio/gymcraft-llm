@@ -1,6 +1,6 @@
 {
   "name": "gymcraft-llm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "宿主无关的 GymCraft LLM 交互、会话与观测渲染",
   "repository": {
     "type": "git",
