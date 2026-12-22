@@ -1,4 +1,6 @@
-2c8417291828443ef20e2094f69b943b10c1dd6dbc209965c23a9984f1d5c452  gymcraft-llm-0.1.0.tgz
-073c5f04f900a40663f607491a9569c6147e6f81c07e0d47b7e06821f41aa300  ../gymcraft-dsh/gymcraft-dsh-0.1.12.tgz
-827815c4893b878787494aab8f640b9f61e89fcb22b24a7e3617026af7e5d77e  ../gymcraft-pi/gymcraft-pi-0.1.0.tgz
-584341b97303f1214a3166ce9229d0f7e7d49bb2445cc8dd672adf8a40c7d66f  ../gymcraft-opencode/gymcraft-opencode-0.1.0.tgz
+25c70acd58afa3392d131ac68f2e393acea2871548395c66d195ec90695d1170 *packages/typescript/gymcraft-llm-0.1.0.tgz
+06fe3ca1d864204d8409db9c6ad677dee0237b88843dbec29b18b9f15ef8a697 *../gymcraft-dsh/gymcraft-dsh-0.1.12.tgz
+50b27e339d2aae2d0178aaa9b76fcafceb9d069f5bd0e150a79c9c333b6d6f8d *../gymcraft-pi/gymcraft-pi-0.1.0.tgz
+704fe7451bc2f250b075c7e649f05941d5a14f848b1afa634c876c7211de3a96 *../gymcraft-opencode/gymcraft-opencode-0.1.0.tgz
+2c1c9d068f66fd84ec49678993a56cf7fa324a0ec33b97054e0d416b3e095d34 *python/dist/gymcraft_llm-0.1.0-py3-none-any.whl
+639196e3068da1e8fe2cb36d8f01bf216dc3cf8c768fc9cc7c1b3b8b873113e9 *python/dist/gymcraft_llm-0.1.0.tar.gz

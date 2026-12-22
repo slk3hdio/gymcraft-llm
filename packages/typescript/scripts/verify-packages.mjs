@@ -16,14 +16,14 @@ const packages = [
     if (createDefaultOverrides().max_invalid_retries !== 3) throw Error("默认值错误");
     console.log("gymcraft-llm 独立安装运行通过");
   ` },
-  { name: "gymcraft-dsh", file: resolve("../gymcraft-dsh/gymcraft-dsh-0.1.12.tgz"), check: `
+  { name: "gymcraft-dsh", file: resolve("../../../gymcraft-dsh/gymcraft-dsh-0.1.12.tgz"), check: `
     import * as plugin from "gymcraft-dsh";
     import { ActionParser } from "gymcraft-dsh/dist/llm.js";
     if (plugin.name !== "gymcraft" || typeof plugin.apply !== "function") throw Error("DSH 入口无效");
     if (new ActionParser().parse("/jump").actions.length !== 1) throw Error("旧 LLM 入口无效");
     console.log("gymcraft-dsh 独立安装运行通过");
   ` },
-  { name: "gymcraft-pi", file: resolve("../gymcraft-pi/gymcraft-pi-0.1.0.tgz"), check: `
+  { name: "gymcraft-pi", file: resolve("../../../gymcraft-pi/gymcraft-pi-0.1.0.tgz"), check: `
     import extension from "gymcraft-pi";
     const tools = [];
     const pi = {
@@ -34,7 +34,7 @@ const packages = [
     if (tools.length !== 5) throw Error("Pi 工具数量错误");
     console.log("gymcraft-pi 独立安装与工具注册通过");
   ` },
-  { name: "gymcraft-opencode", file: resolve("../gymcraft-opencode/gymcraft-opencode-0.1.0.tgz"), check: `
+  { name: "gymcraft-opencode", file: resolve("../../../gymcraft-opencode/gymcraft-opencode-0.1.0.tgz"), check: `
     import plugin from "gymcraft-opencode";
     if (plugin.id !== "gymcraft" || typeof plugin.setup !== "function") throw Error("OpenCode 入口无效");
     console.log("gymcraft-opencode 独立安装运行通过");

@@ -1,0 +1,88 @@
+name: TypeScript
+
+on:
+  push:
+    branches: [master]
+    tags: ['ts-v*']
+    paths:
+      - 'packages/typescript/**'
+      - '.github/workflows/typescript.yml'
+  pull_request:
+    paths:
+      - 'packages/typescript/**'
+      - '.github/workflows/typescript.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-pack:
+    name: Test and pack TypeScript package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout gymcraft-llm
+        uses: actions/checkout@v4
+
+      - name: Checkout GymCraft SDK repository
+        uses: actions/checkout@v4
+        with:
+          repository: slk3hdio/gymcraft
+          path: withme-sdk
+
+      # packages/typescript 中 file:../../../withme 指向 workspace 同级目录。
+      - name: Link adjacent withme directory
+        run: ln -sfn "$GITHUB_WORKSPACE/withme-sdk" "$(dirname "$GITHUB_WORKSPACE")/withme"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build GymCraft TypeScript SDK
+        working-directory: withme-sdk/src/main/typescript
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install and test TypeScript LLM package
+        working-directory: packages/typescript
+        run: |
+          npm ci
+          npm test
+
+      - name: Pack TypeScript package
+        working-directory: packages/typescript
+        run: npm pack
+
+      - name: Upload TypeScript package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gymcraft-llm-ts-tgz
+          path: packages/typescript/gymcraft-llm-*.tgz
+          if-no-files-found: error
+
+  release:
+    name: Create TypeScript GitHub Release
+    if: startsWith(github.ref, 'refs/tags/ts-v')
+    needs: test-and-pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download TypeScript package
+        uses: actions/download-artifact@v4
+        with:
+          name: gymcraft-llm-ts-tgz
+          path: release-assets/
+
+      - name: Verify tag version and create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TGZ=$(ls release-assets/gymcraft-llm-*.tgz)
+          VERSION=${TGZ#release-assets/gymcraft-llm-}
+          VERSION=${VERSION%.tgz}
+          test "$GITHUB_REF_NAME" = "ts-v$VERSION"
+          gh release create "$GITHUB_REF_NAME" "$TGZ" --title "gymcraft-llm TS $VERSION" --generate-notes
