@@ -4,13 +4,16 @@ on:
   push:
     branches: [master]
     tags: ['py-v*']
-    paths:
-      - 'python/**'
-      - '.github/workflows/python.yml'
   pull_request:
     paths:
       - 'python/**'
       - '.github/workflows/python.yml'
+  workflow_dispatch:
+
+# 同一引用的新运行会取消旧运行；tag 发布运行不取消，避免中途打断上传。
+concurrency:
+  group: python-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -19,6 +22,7 @@ jobs:
   typecheck-test-and-build:
     name: Typecheck, test and build Python package
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout gymcraft-llm
@@ -70,12 +74,17 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/py-v')
     needs: typecheck-test-and-build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: pypi
       url: https://pypi.org/p/gymcraft-llm
     permissions:
       id-token: write
       contents: write
+    env:
+      # 首次发布可先在仓库配置 PYPI_API_TOKEN（项目级或账号级 token）；
+      # 未配置时使用 PyPI Trusted Publishing（需登记 workflow python.yml 与 environment pypi）。
+      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
 
     steps:
       - name: Checkout repository for tag version check
@@ -92,10 +101,27 @@ jobs:
           VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('python/pyproject.toml', 'rb'))['project']['version'])")
           test "$GITHUB_REF_NAME" = "py-v$VERSION"
 
-      - name: Publish to PyPI via Trusted Publishing
+      - name: Publish to PyPI with API token
+        if: env.PYPI_API_TOKEN != ''
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          skip-existing: true
 
-      - name: Attach distributions to GitHub Release
+      - name: Publish to PyPI via Trusted Publishing
+        if: env.PYPI_API_TOKEN == ''
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "gymcraft-llm Py ${GITHUB_REF_NAME#py-v}" --generate-notes
+        run: |
+          shopt -s nullglob
+          ASSETS=(dist/*)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${ASSETS[@]}" --title "gymcraft-llm Py ${GITHUB_REF_NAME#py-v}" --generate-notes
+          fi

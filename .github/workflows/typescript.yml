@@ -4,13 +4,16 @@ on:
   push:
     branches: [master]
     tags: ['ts-v*']
-    paths:
-      - 'packages/typescript/**'
-      - '.github/workflows/typescript.yml'
   pull_request:
     paths:
       - 'packages/typescript/**'
       - '.github/workflows/typescript.yml'
+  workflow_dispatch:
+
+# 同一引用的新运行会取消旧运行；tag 发布运行不取消，避免中途打断上传。
+concurrency:
+  group: typescript-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -19,6 +22,7 @@ jobs:
   test-and-pack:
     name: Test and pack TypeScript package
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout gymcraft-llm
@@ -30,7 +34,7 @@ jobs:
           repository: slk3hdio/gymcraft
           path: withme-sdk
 
-      # packages/typescript 中 file:../../../withme 指向 workspace 同级目录。
+      # packages/typescript 中 file:../../../withme 指向仓库根目录的相邻目录。
       - name: Link adjacent withme directory
         run: ln -sfn "$GITHUB_WORKSPACE/withme-sdk" "$(dirname "$GITHUB_WORKSPACE")/withme"
 
@@ -38,6 +42,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            packages/typescript/package-lock.json
+            withme-sdk/src/main/typescript/package-lock.json
+
+      # SDK 的 generate 脚本调用 protoc 与 ts-proto 插件生成协议桩。
+      - name: Install protoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y protobuf-compiler
+          protoc --version
 
       - name: Build GymCraft TypeScript SDK
         working-directory: withme-sdk/src/main/typescript
@@ -45,30 +60,40 @@ jobs:
           npm ci
           npm run build
 
-      - name: Install and test TypeScript LLM package
+      - name: Install, test and pack TypeScript package
         working-directory: packages/typescript
         run: |
           npm ci
           npm test
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          npm pack --pack-destination "$GITHUB_WORKSPACE/release-assets"
 
-      - name: Pack TypeScript package
-        working-directory: packages/typescript
-        run: npm pack
+      # 只有 tag 运行才校验版本，分支与 PR 只做检查与打包。
+      - name: Verify tag version matches packed artifact
+        if: startsWith(github.ref, 'refs/tags/ts-v')
+        run: |
+          TGZ=$(ls release-assets/gymcraft-llm-*.tgz)
+          VERSION=${TGZ#release-assets/gymcraft-llm-}
+          VERSION=${VERSION%.tgz}
+          test "$GITHUB_REF_NAME" = "ts-v$VERSION"
+          echo "已校验 tag $GITHUB_REF_NAME 与制品 gymcraft-llm-$VERSION.tgz 一致"
 
       - name: Upload TypeScript package
         uses: actions/upload-artifact@v4
         with:
           name: gymcraft-llm-ts-tgz
-          path: packages/typescript/gymcraft-llm-*.tgz
+          path: release-assets/gymcraft-llm-*.tgz
           if-no-files-found: error
 
   release:
-    name: Create TypeScript GitHub Release
+    name: Publish TypeScript package to npm and GitHub Release
     if: startsWith(github.ref, 'refs/tags/ts-v')
     needs: test-and-pack
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
 
     steps:
       - name: Download TypeScript package
@@ -77,12 +102,60 @@ jobs:
           name: gymcraft-llm-ts-tgz
           path: release-assets/
 
-      - name: Verify tag version and create release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify tag version and locate artifact
+        id: artifact
         run: |
           TGZ=$(ls release-assets/gymcraft-llm-*.tgz)
           VERSION=${TGZ#release-assets/gymcraft-llm-}
           VERSION=${VERSION%.tgz}
           test "$GITHUB_REF_NAME" = "ts-v$VERSION"
-          gh release create "$GITHUB_REF_NAME" "$TGZ" --title "gymcraft-llm TS $VERSION" --generate-notes
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
+
+      # 优先使用仓库 secret NPM_TOKEN（首次发布必需）；
+      # 未配置时走 npm OIDC Trusted Publishing（需在 npmjs.com 登记本 workflow）。
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm install --global npm@11
+          npm --version
+          VERSION="${{ steps.artifact.outputs.version }}"
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$HOME/.npmrc"
+            echo "使用 NPM_TOKEN 发布 gymcraft-llm@$VERSION"
+          else
+            echo "未配置 NPM_TOKEN，使用 npm OIDC Trusted Publishing"
+          fi
+          if npm view "gymcraft-llm@$VERSION" version >/dev/null 2>&1; then
+            echo "npm 已存在 gymcraft-llm@$VERSION，跳过重复发布"
+          else
+            npm publish "${{ steps.artifact.outputs.tgz }}" --access public --provenance
+          fi
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TGZ="${{ steps.artifact.outputs.tgz }}"
+          VERSION="${{ steps.artifact.outputs.version }}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$TGZ" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$TGZ" --title "gymcraft-llm TS $VERSION" --generate-notes
+          fi
+
+      - name: Write job summary
+        run: |
+          {
+            echo "### gymcraft-llm TypeScript ${{ steps.artifact.outputs.version }}"
+            echo ""
+            echo "- npm: https://www.npmjs.com/package/gymcraft-llm/v/${{ steps.artifact.outputs.version }}"
+            echo "- GitHub Release: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
+          } >> "$GITHUB_STEP_SUMMARY"

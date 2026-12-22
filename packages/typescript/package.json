@@ -2,6 +2,15 @@
   "name": "gymcraft-llm",
   "version": "0.1.0",
   "description": "宿主无关的 GymCraft LLM 交互、会话与观测渲染",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/slk3hdio/gymcraft-llm.git",
+    "directory": "packages/typescript"
+  },
+  "homepage": "https://github.com/slk3hdio/gymcraft-llm/tree/master/packages/typescript#readme",
+  "bugs": {
+    "url": "https://github.com/slk3hdio/gymcraft-llm/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=22"
