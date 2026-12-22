@@ -56,7 +56,7 @@ uv build
 ## 独立版本与发布约定
 
 - 两个子包版本各自维护，均从 `0.1.0` 起步，不跟随 Minecraft 或主模组版本号。两包之间的兼容以协议 v2 和基础 SDK 版本范围约束，不要求同版本号同步发布。
-- TypeScript 发布 tag：`ts-v<版本>`（如 `ts-v0.1.1`）。[TypeScript 工作流](.github/workflows/typescript.yml) 在 push 到 `master`、PR 与 tag 时构建相邻 SDK 并测试打包；tag 运行时校验版本一致后，经 npm OIDC Trusted Publishing 发布到 npm 项目 `gymcraft-llm`，并在 GitHub Release 附带 `gymcraft-llm-<版本>.tgz`。仓库配置 `NPM_TOKEN` secret 时优先使用该 token（仅用于首次引导发布）。
+- TypeScript 发布 tag：`ts-v<版本>`（如 `ts-v0.1.1`）。[TypeScript 工作流](.github/workflows/typescript.yml) 在 push 到 `master`、PR 与 tag 时构建相邻 SDK 并测试打包；tag 运行时校验版本一致后，经 npm OIDC Trusted Publishing 发布到 npm 项目 `gymcraft-llm`，并在 GitHub Release 附带 `gymcraft-llm-<版本>.tgz`。仓库配置 `NPM_TOKEN` secret 时优先使用该 token（仅用于首次引导发布）。npm 上的 Trusted Publisher 必须勾选 **Allow npm publish**（默认只有 `npm stage publish` 权限，否则发布会报 403）。
 - Python 发布 tag：`py-v<版本>`（如 `py-v0.1.1`）。[Python 工作流](.github/workflows/python.yml) 在 push 到 `master`、PR 与 tag 时执行 mypy、单元测试、pytest 与构建；tag 运行时校验版本一致后，经 GitHub OIDC Trusted Publishing 发布到 PyPI 项目 `gymcraft-llm`，并把 wheel/sdist 附到同名 GitHub Release。仓库配置 `PYPI_API_TOKEN` secret 时优先使用该 token。
 - 首次发布 TypeScript 包前需在 npmjs.com 为 `gymcraft-llm` 配置 Trusted Publisher（仓库 `slk3hdio/gymcraft-llm`、workflow `typescript.yml`、无 environment）；首次发布 Python 包前需在 PyPI 为 `gymcraft-llm` 配置 Trusted Publisher（仓库 `slk3hdio/gymcraft-llm`、workflow `python.yml`、environment `pypi`），并在 GitHub 仓库创建 `pypi` environment。两者当前均已配置完成。
 
