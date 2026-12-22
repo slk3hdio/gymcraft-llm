@@ -28,22 +28,13 @@ jobs:
       - name: Checkout gymcraft-llm
         uses: actions/checkout@v4
 
-      - name: Checkout GymCraft base SDK repository
-        uses: actions/checkout@v4
-        with:
-          repository: slk3hdio/gymcraft
-          path: withme-sdk
-
-      # python/pyproject.toml 的 [tool.uv.sources] 指向相邻 ../../withme。
-      - name: Link adjacent withme directory
-        run: ln -sfn "$GITHUB_WORKSPACE/withme-sdk" "$(dirname "$GITHUB_WORKSPACE")/withme"
-
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
           cache-dependency-glob: python/uv.lock
 
+      # gymcraft 基础 SDK 来自 PyPI，无需检出或构建相邻仓库。
       - name: Sync dependencies
         working-directory: python
         run: uv sync

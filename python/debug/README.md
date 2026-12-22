@@ -8,7 +8,7 @@
 带 RCON 脚本的通用运行方式（先启动无头服务器，见仓库 AGENTS.md 的注意事项）：
 
 ```powershell
-# 在 gymcraft-llm 仓库根目录下执行（相邻 withme 基础 SDK 经 uv.sources 自动链接）
+# 在 gymcraft-llm 仓库根目录下执行（依赖从 PyPI 安装）
 cd python
 uv sync
 uv run python debug/<script>.py --server-properties <服务器>/server.properties --report report.json

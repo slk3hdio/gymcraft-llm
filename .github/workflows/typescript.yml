@@ -22,44 +22,20 @@ jobs:
   test-and-pack:
     name: Test and pack TypeScript package
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     steps:
       - name: Checkout gymcraft-llm
         uses: actions/checkout@v4
-
-      - name: Checkout GymCraft SDK repository
-        uses: actions/checkout@v4
-        with:
-          repository: slk3hdio/gymcraft
-          path: withme-sdk
-
-      # packages/typescript 中 file:../../../withme 指向仓库根目录的相邻目录。
-      - name: Link adjacent withme directory
-        run: ln -sfn "$GITHUB_WORKSPACE/withme-sdk" "$(dirname "$GITHUB_WORKSPACE")/withme"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: |
-            packages/typescript/package-lock.json
-            withme-sdk/src/main/typescript/package-lock.json
+          cache-dependency-path: packages/typescript/package-lock.json
 
-      # SDK 的 generate 脚本调用 protoc 与 ts-proto 插件生成协议桩。
-      - name: Install protoc
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y protobuf-compiler
-          protoc --version
-
-      - name: Build GymCraft TypeScript SDK
-        working-directory: withme-sdk/src/main/typescript
-        run: |
-          npm ci
-          npm run build
-
+      # gymcraft SDK 与 gymcraft-llm 都来自 npm registry，无需检出或构建相邻仓库。
       - name: Install, test and pack TypeScript package
         working-directory: packages/typescript
         run: |

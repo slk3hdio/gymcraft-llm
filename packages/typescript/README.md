@@ -4,7 +4,7 @@ GymCraft 的宿主无关 TypeScript 交互包，提供 21 类动作 DSL 解析�
 
 ## 构建
 
-开发构建需要相邻的 `withme` 仓库提供 GymCraft TS SDK 1.3.3。锁定提交记录在 `SDK_COMMIT`，协议版本记录在 `PROTOCOL_VERSION`。
+开发构建从 npm 安装 GymCraft TS SDK `gymcraft`（`^1.4.0`）。SDK 提交记录在 `SDK_COMMIT`，协议版本记录在 `PROTOCOL_VERSION`。
 
 ```sh
 npm install

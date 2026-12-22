@@ -1,6 +1,6 @@
 # GymCraft Python LLM 工具包
 
-PyPI 分发名为 `gymcraft-llm`，导入名为 `gymcraft_llm`。本包依赖基础 Python SDK [`gymcraft`](https://github.com/slk3hdio/gymcraft)（`>=1.3.3,<2`），提供组件声明式的动作 DSL、Jinja2 观测渲染、LLM 环境 wrapper、Chat Completions 封装、内置 LLM 演示和 MCP 服务。它与同仓库 `packages/typescript/` 的 TypeScript `gymcraft-llm` 包独立打包、独立版本、独立发布。
+PyPI 分发名为 `gymcraft-llm`，导入名为 `gymcraft_llm`。本包依赖基础 Python SDK [`gymcraft`](https://github.com/slk3hdio/gymcraft)（`>=1.4.0,<2`），提供组件声明式的动作 DSL、Jinja2 观测渲染、LLM 环境 wrapper、Chat Completions 封装、内置 LLM 演示和 MCP 服务。它与同仓库 `packages/typescript/` 的 TypeScript `gymcraft-llm` 包独立打包、独立版本、独立发布。
 
 ## 安装
 
@@ -16,7 +16,7 @@ cd python
 uv sync
 ```
 
-开发默认通过 `[tool.uv.sources]` 使用相邻 `withme` 仓库（`../../withme/src/main/python`）中的可编辑 `gymcraft` 基础 SDK；若本地没有相邻源码仓库，可执行 `uv sync --no-sources` 改用 PyPI 正式版 `gymcraft`。直接 `uv build` 打出的 wheel 只声明 `gymcraft>=1.3.3,<2`，不含本地路径。
+依赖（含 `gymcraft` 基础 SDK）均从 PyPI 安装，不再使用本地源码路径；`uv build` 打出的 wheel 只声明 `gymcraft>=1.4.0,<2`。
 
 ## LLM Agent 工具包
 
