@@ -1,0 +1,48 @@
+{
+  "name": "gymcraft-llm",
+  "version": "0.1.0",
+  "description": "宿主无关的 GymCraft LLM 交互、会话与观测渲染",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./options": {
+      "types": "./dist/options.d.ts",
+      "import": "./dist/options.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "SDK_COMMIT",
+    "PROTOCOL_VERSION"
+  ],
+  "scripts": {
+    "generate": "node scripts/generate-templates.mjs",
+    "build": "npm run generate && node scripts/build.mjs",
+    "typecheck": "npm run generate && tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs && tsc -p consumer/tsconfig.json",
+    "test:package": "node scripts/verify-packages.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@grpc/grpc-js": "^1.14.7",
+    "nunjucks": "^3.2.4",
+    "smol-toml": "^1.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/nunjucks": "^3.2.6",
+    "dts-bundle-generator": "^9.5.1",
+    "esbuild": "^0.27.0",
+    "gymcraft": "file:../withme/src/main/typescript",
+    "typescript": "~5.9.3"
+  }
+}
